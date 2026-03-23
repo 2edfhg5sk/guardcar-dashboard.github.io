@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --muted: #94a3b8;
+      --text: #e5e7eb;
+      --accent: #2563eb;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --border: #1f2937;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #0b1220, #111827);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    h1, h2, h3 { margin: 0 0 12px; }
+    .muted { color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: rgba(17, 24, 39, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    label {
+      display: block;
+      margin: 10px 0 6px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    input, select, button, textarea {
+      width: 100%;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      background: #0b1220;
+      color: var(--text);
+      padding: 12px;
+      font-size: 14px;
+    }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      border: none;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    button:hover { opacity: 0.95; }
+    button:active { transform: scale(0.98); }
+    .btn-secondary { background: #374151; }
+    .btn-danger { background: var(--danger); }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .btn-wide { grid-column: span 3; }
+    .kv {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 8px 12px;
+      font-size: 15px;
+    }
+    .kv div:nth-child(odd) { color: var(--muted); }
+    .alert {
+      padding: 12px;
+      border-radius: 14px;
+      margin-top: 10px;
+      font-size: 14px;
+      border: 1px solid transparent;
+    }
+    .alert-ok { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.3); }
+    .alert-warn { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.3); }
+    .alert-danger { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.3); }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .video-box {
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      border-radius: 16px;
+      border: 1px dashed #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      overflow: hidden;
+      background: #020617;
+    }
+    .video-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .footnote {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>监护机器人云端控制台</h1>
+        <div class="muted">浏览器直连 MQTT over WebSocket，适合家外远程控制与报警查看</div>
+      </div>
+      <div class="status-badge"><span id="mqttDot" class="dot"></span><span id="mqttState">MQTT 未连接</span></div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>连接配置</h2>
+        <label>Broker WebSocket 地址</label>
+        <input id="brokerUrl" value="wss://broker.emqx.io:8084/mqtt" />
+
+        <label>Client ID</label>
+        <input id="clientId" value="web_guardcar_001" />
+
+        <label>命令主题</label>
+        <input id="topicCmd" value="guard/guardcar01/cmd" />
+
+        <label>状态主题</label>
+        <input id="topicState" value="guard/guardcar01/state" />
+
+        <label>火焰主题</label>
+        <input id="topicFire" value="guard/guardcar01/fire" />
+
+        <label>围栏主题</label>
+        <input id="topicFence" value="guard/guardcar01/fence" />
+
+        <label>心跳主题</label>
+        <input id="topicHb" value="guard/guardcar01/heartbeat" />
+
+        <div class="btn-grid">
+          <button class="btn-wide" onclick="connectMQTT()">连接 MQTT</button>
+          <button class="btn-wide btn-secondary" onclick="disconnectMQTT()">断开连接</button>
+        </div>
+
+        <div class="footnote">
+          先用公开 Broker 联调可以，长期使用建议换成你自己的 EMQX / HiveMQ / Mosquitto。
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>设备状态</h2>
+        <div class="kv">
+          <div>模式</div><div id="mode">-</div>
+          <div>运动</div><div id="motion">-</div>
+          <div>火焰报警</div><div id="fire">0</div>
+          <div>围栏报警区</div><div id="fence">0</div>
+          <div>在线状态</div><div id="hb">等待心跳</div>
+        </div>
+        <div id="deviceAlert" class="alert alert-warn">等待设备消息</div>
+      </section>
+
+      <section class="card">
+        <h2>远程控制</h2>
+        <div class="btn-grid">
+          <button disabled></button>
+          <button onclick="sendCmd('FWD')">前进</button>
+          <button disabled></button>
+
+          <button onclick="sendCmd('LEFT')">左转</button>
+          <button class="btn-danger" onclick="sendCmd('STOP')">停止</button>
+          <button onclick="sendCmd('RIGHT')">右转</button>
+
+          <button disabled></button>
+          <button onclick="sendCmd('BACK')">后退</button>
+          <button disabled></button>
+
+          <button onclick="sendCmd('MODE_MANUAL')">手动模式</button>
+          <button onclick="sendCmd('MODE_AUTO')">自动模式</button>
+          <button onclick="sendCmd('STOP')">紧急停止</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>视频占位</h2>
+        <div class="video-box" id="videoBox">
+          <span id="videoHint">等你把 ESP32-S3-CAM 视频流 URL 接进来后，这里就能直接显示画面</span>
+          <img id="videoImg" alt="video stream" />
+        </div>
+        <label>视频 URL（后续填 ESP32 视频流地址或公网中转地址）</label>
+        <input id="videoUrl" placeholder="例如：http://设备地址/stream 或后续公网地址" />
+        <div class="btn-grid">
+          <button class="btn-wide" onclick="applyVideoUrl()">加载视频</button>
+        </div>
+      </section>
+
+      <section class="card" style="grid-column: 1 / -1;">
+        <h2>日志</h2>
+        <pre id="log">尚无日志</pre>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script>
+    let client = null;
+    let lastHbAt = 0;
+
+    function logLine(text) {
+      const el = document.getElementById('log');
+      const line = `[${new Date().toLocaleString()}] ${text}`;
+      el.textContent = line + '\n' + (el.textContent === '尚无日志' ? '' : el.textContent);
+      el.textContent = el.textContent.slice(0, 5000);
+    }
+
+    function setMqttState(connected) {
+      document.getElementById('mqttState').textContent = connected ? 'MQTT 已连接' : 'MQTT 未连接';
+      document.getElementById('mqttDot').className = connected ? 'dot ok' : 'dot';
+    }
+
+    function setDeviceAlert(cls, text) {
+      const el = document.getElementById('deviceAlert');
+      el.className = `alert ${cls}`;
+      el.textContent = text;
+    }
+
+    function getCfg() {
+      return {
+        brokerUrl: document.getElementById('brokerUrl').value.trim(),
+        clientId: document.getElementById('clientId').value.trim(),
+        topicCmd: document.getElementById('topicCmd').value.trim(),
+        topicState: document.getElementById('topicState').value.trim(),
+        topicFire: document.getElementById('topicFire').value.trim(),
+        topicFence: document.getElementById('topicFence').value.trim(),
+        topicHb: document.getElementById('topicHb').value.trim(),
+      };
+    }
+
+    function connectMQTT() {
+      const cfg = getCfg();
+      if (!cfg.brokerUrl || !cfg.clientId) {
+        logLine('连接参数不完整');
+        return;
+      }
+
+      disconnectMQTT(false);
+      logLine(`正在连接 ${cfg.brokerUrl}`);
+
+      client = mqtt.connect(cfg.brokerUrl, {
+        clientId: cfg.clientId,
+        clean: true,
+        connectTimeout: 8000,
+        reconnectPeriod: 3000,
+      });
+
+      client.on('connect', () => {
+        setMqttState(true);
+        logLine('MQTT 连接成功');
+        client.subscribe([cfg.topicState, cfg.topicFire, cfg.topicFence, cfg.topicHb], (err) => {
+          if (err) logLine('订阅失败: ' + err.message);
+          else logLine('已订阅状态/火焰/围栏/心跳主题');
+        });
+      });
+
+      client.on('reconnect', () => {
+        logLine('MQTT 重连中');
+      });
+
+      client.on('close', () => {
+        setMqttState(false);
+        logLine('MQTT 连接已关闭');
+      });
+
+      client.on('error', (err) => {
+        logLine('MQTT 错误: ' + err.message);
+      });
+
+      client.on('message', (topic, payload) => {
+        const text = payload.toString();
+        logLine(`收到 ${topic}: ${text}`);
+
+        try {
+          const data = JSON.parse(text);
+          const cfg2 = getCfg();
+
+          if (topic === cfg2.topicState) {
+            if (typeof data.mode !== 'undefined') document.getElementById('mode').textContent = data.mode;
+            if (typeof data.motion !== 'undefined') document.getElementById('motion').textContent = data.motion;
+            if (typeof data.fire !== 'undefined') document.getElementById('fire').textContent = data.fire;
+            if (typeof data.fence !== 'undefined') document.getElementById('fence').textContent = data.fence;
+            setDeviceAlert('alert-ok', '设备在线，状态已更新');
+          }
+
+          if (topic === cfg2.topicFire) {
+            const fire = (typeof data.fire !== 'undefined') ? data.fire : 1;
+            document.getElementById('fire').textContent = fire;
+            if (Number(fire) === 1) {
+              setDeviceAlert('alert alert-danger'.split(' ').slice(1).join(' '), '检测到火焰报警');
+            }
+          }
+
+          if (topic === cfg2.topicFence) {
+            const zone = (typeof data.zone !== 'undefined') ? data.zone : 0;
+            document.getElementById('fence').textContent = zone;
+            setDeviceAlert('alert-danger', `电子围栏报警，区域 ${zone}`);
+          }
+
+          if (topic === cfg2.topicHb) {
+            lastHbAt = Date.now();
+            document.getElementById('hb').textContent = '刚刚在线';
+          }
+        } catch (e) {
+          logLine('消息不是 JSON，已忽略解析');
+        }
+      });
+    }
+
+    function disconnectMQTT(withLog = true) {
+      if (client) {
+        client.end(true);
+        client = null;
+      }
+      setMqttState(false);
+      if (withLog) logLine('已手动断开 MQTT');
+    }
+
+    function sendCmd(cmd) {
+      const cfg = getCfg();
+      if (!client || !client.connected) {
+        logLine('MQTT 未连接，无法发送命令');
+        return;
+      }
+      const payload = JSON.stringify({ cmd });
+      client.publish(cfg.topicCmd, payload);
+      logLine(`已发送命令 ${cmd}`);
+    }
+
+    function applyVideoUrl() {
+      const url = document.getElementById('videoUrl').value.trim();
+      const img = document.getElementById('videoImg');
+      const hint = document.getElementById('videoHint');
+
+      if (!url) {
+        img.style.display = 'none';
+        img.src = '';
+        hint.style.display = 'block';
+        return;
+      }
+
+      img.src = url;
+      img.style.display = 'block';
+      hint.style.display = 'none';
+      logLine('已加载视频 URL');
+    }
+
+    setInterval(() => {
+      if (lastHbAt > 0) {
+        const delta = Date.now() - lastHbAt;
+        if (delta <= 5000) {
+          document.getElementById('hb').textContent = '刚刚在线';
+        } else if (delta <= 10000) {
+          document.getElementById('hb').textContent = Math.floor(delta / 1000) + ' 秒前在线';
+        } else {
+          document.getElementById('hb').textContent = '设备离线';
+          setDeviceAlert('alert-warn', '设备心跳超时，可能离线');
+        }
+      }
+    }, 2000);
+  </script>
+</body>
+</html>
